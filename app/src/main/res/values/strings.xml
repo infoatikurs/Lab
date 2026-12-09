@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">LabReport Pro</string>
+    <string name="tab_editor">Report</string>
+    <string name="tab_preview">PDF Preview</string>
+    <string name="tab_settings">Defaults</string>
+    <string name="action_save_pdf">Save PDF</string>
+    <string name="action_fill_normal">Fill Normal</string>
+    <string name="action_clear_results">Clear Results</string>
+    <string name="action_new_patient">New Patient</string>
+    <string name="action_add_row">Add Row</string>
+    <string name="action_print">Print</string>
+    <string name="action_share">Share</string>
+    <string name="action_open_pdf">Open PDF</string>
+    <string name="action_choose_folder">Choose Save Folder</string>
+    <string name="label_patient_info">Patient Information</string>
+    <string name="label_report_header">Report Header &amp; Columns</string>
+    <string name="label_margins_report">Page Margins (mm)</string>
+    <string name="label_test_entries">Test Results</string>
+    <string name="desc_no_logo_note">Pre-printed letterhead mode: no logo, signature, or QR code</string>
+</resources>

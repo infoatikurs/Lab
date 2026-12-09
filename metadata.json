@@ -1,0 +1,6 @@
+{
+  "name": "LabReport Pro",
+  "description": "Clinical diagnostic lab report editor and PDF generator with customizable margins, CBC template, one-click normal values, and folder auto-save.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
