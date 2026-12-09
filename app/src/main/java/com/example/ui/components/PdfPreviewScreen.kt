@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -79,6 +80,7 @@ fun PdfPreviewScreen(
     onRefreshPreview: () -> Unit,
     onSavePdf: () -> Unit,
     onPrintPdf: () -> Unit,
+    onCustomizeReport: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -176,6 +178,21 @@ fun PdfPreviewScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text("Refresh")
+                    }
+
+                    if (onCustomizeReport != null) {
+                        androidx.compose.material3.FilledTonalButton(
+                            onClick = onCustomizeReport,
+                            modifier = Modifier.testTag("preview_customize_button")
+                        ) {
+                            Icon(
+                                Icons.Filled.Tune,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Customize")
+                        }
                     }
 
                     val shareUri = lastSavedResult?.uri ?: previewFile?.let {

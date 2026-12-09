@@ -49,7 +49,9 @@ data class TestRow(
     val isSectionHeader: Boolean = false,
     val unitOptions: List<String> = emptyList(),
     val rangeOptions: List<String> = emptyList(),
-    val resultOptions: List<String> = emptyList()
+    val resultOptions: List<String> = emptyList(),
+    val isBold: Boolean = false,
+    val indentLevel: Int = 0
 ) {
     val shouldPrint: Boolean
         get() = if (isSectionHeader) {
@@ -66,16 +68,19 @@ data class PatientInfo(
     val sex: String = "Male",
     val phone: String = "",
     val memoNo: String = "1001",
+    val labId: String = "",
     val reportDate: String = todayFormatted(),
     val referredBy: String = "Self"
 )
 
 @JsonClass(generateAdapter = true)
 data class ReportHeaderConfig(
+    val topBannerTitle: String = "BLOOD EXAMINATION REPORT",
+    val showTopBanner: Boolean = true,
     val department: String = "HAEMATOLOGY",
-    val testTitle: String = "COMPLETE BLOOD COUNT (CBC)",
-    val subTitle: String = "Automated 5-Part Hematology Analyzer (EDTA Whole Blood)",
-    val showSubTitle: Boolean = true
+    val testTitle: String = "HAEMATOLOGY REPORT",
+    val subTitle: String = "(Estimations were carried out by Automated Haematology (5 part) & Verified manually)",
+    val showSubTitle: Boolean = false
 )
 
 @JsonClass(generateAdapter = true)
@@ -85,7 +90,8 @@ data class LabReportData(
     val columns: TableColumnConfig = TableColumnConfig(),
     val rows: List<TestRow> = emptyList(),
     val useGlobalMargins: Boolean = true,
-    val customMargins: PageMargins = PageMargins()
+    val customMargins: PageMargins = PageMargins(),
+    val templateVersion: Int = 2
 )
 
 @JsonClass(generateAdapter = true)
@@ -97,6 +103,16 @@ data class GlobalSettings(
     val autoIncrementMemo: Boolean = true,
     val pdfPageSize: PdfPageSize = PdfPageSize.A4,
     val highlightAbnormalInPdf: Boolean = true
+)
+
+@JsonClass(generateAdapter = true)
+data class SavedReportTemplate(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val header: ReportHeaderConfig,
+    val columns: TableColumnConfig,
+    val rows: List<TestRow>,
+    val lipidModeName: String = "RANDOM"
 )
 
 fun todayFormatted(): String {
@@ -111,17 +127,38 @@ fun evaluateResultStatus(resultText: String, rangeText: String, sex: String): Re
     val trimmedResult = resultText.trim()
     if (trimmedResult.isEmpty() || rangeText.isBlank()) return ResultStatus.NONE
 
-    val lines = rangeText.split('\n', '|').map { it.trim() }.filter { it.isNotEmpty() }
+    val lines = rangeText
+        .split(Regex("""\s*(?:\n|\||,\s+(?=\S)|,\s*(?=[A-Za-z<>]))\s*"""))
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+    val femaleRegex = Regex("""\b(?:female|females|women|woman|f)\b""", RegexOption.IGNORE_CASE)
+    val maleRegex = Regex("""\b(?:male|males|men|man|m)\b""", RegexOption.IGNORE_CASE)
+    val childRegex = Regex("""\b(?:child|children|infant|infants|pediatric|paediatric)\b""", RegexOption.IGNORE_CASE)
+    val adultRegex = Regex("""\badult\b|\badults\b""", RegexOption.IGNORE_CASE)
+
     val matchingLine = when {
         lines.size == 1 -> lines.first()
         sex.equals("Female", ignoreCase = true) ->
-            lines.firstOrNull { it.startsWith("F", ignoreCase = true) } ?: lines.first()
+            lines.firstOrNull { femaleRegex.containsMatchIn(it) || it.startsWith("F", ignoreCase = true) }
+                ?: lines.first()
         sex.equals("Male", ignoreCase = true) ->
-            lines.firstOrNull { it.startsWith("M", ignoreCase = true) } ?: lines.first()
-        else -> lines.first()
+            lines.firstOrNull { maleRegex.containsMatchIn(it) || it.startsWith("M", ignoreCase = true) }
+                ?: lines.first()
+        sex.equals("Child", ignoreCase = true) ->
+            lines.firstOrNull {
+                childRegex.containsMatchIn(it) ||
+                    it.startsWith("Child", ignoreCase = true) ||
+                    it.startsWith("Infant", ignoreCase = true)
+            } ?: lines.first()
+        else -> lines.firstOrNull { adultRegex.containsMatchIn(it) } ?: lines.first()
     }
 
-    val value = trimmedResult.replace(",", "").toDoubleOrNull()
+    val numericCandidate = trimmedResult
+        .replace(",", "")
+        .replace(Regex("""\s*\([^)]*\)\s*$"""), "")
+        .removeSuffix("%")
+        .trim()
+    val value = numericCandidate.toDoubleOrNull()
     if (value != null) {
         val cleanLine = matchingLine.replace(",", "")
         val rangeRegex = Regex("""(\d+(?:\.\d+)?)\s*[-–to]+\s*(\d+(?:\.\d+)?)""")

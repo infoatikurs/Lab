@@ -124,6 +124,10 @@ object LabReportPdfGenerator {
         var canvas = page.canvas
         var y = topPt
 
+        if (report.header.showTopBanner && report.header.topBannerTitle.isNotBlank()) {
+            y = drawTopBannerTitle(canvas, fonts, report.header.topBannerTitle, leftPt, y, contentWidth)
+            y += 8f
+        }
         y = drawFullPatientBox(canvas, fonts, report, leftPt, y, contentWidth)
         y += 12f
         y = drawReportTitleBlock(canvas, fonts, report, leftPt, y, contentWidth)
@@ -211,6 +215,25 @@ object LabReportPdfGenerator {
         return bitmaps
     }
 
+    private fun drawTopBannerTitle(
+        canvas: Canvas,
+        fonts: Fonts,
+        title: String,
+        left: Float,
+        topY: Float,
+        width: Float
+    ): Float {
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = fonts.headingBold
+            textSize = 12.0f
+            letterSpacing = 0.05f
+            color = Color.parseColor("#0F172A")
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText(title.uppercase(), left + width / 2f, topY + 11f, paint)
+        return topY + 14f
+    }
+
     private fun drawFullPatientBox(
         canvas: Canvas,
         fonts: Fonts,
@@ -221,49 +244,49 @@ object LabReportPdfGenerator {
     ): Float {
         val p = report.patient
         val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#CBD5E1")
+            color = Color.parseColor("#334155")
             style = Paint.Style.STROKE
-            strokeWidth = 0.9f
+            strokeWidth = 0.85f
         }
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#F8FAFC")
+            color = Color.WHITE
             style = Paint.Style.FILL
         }
         val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = fonts.bodyBold
-            textSize = 8.5f
-            color = Color.parseColor("#475569")
+            typeface = fonts.body
+            textSize = 8.7f
+            color = Color.parseColor("#1E293B")
         }
         val valuePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonts.body
-            textSize = 9.2f
+            textSize = 9.0f
             color = Color.parseColor("#0F172A")
         }
         val valueBoldPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonts.bodyBold
-            textSize = 9.5f
+            textSize = 9.3f
             color = Color.parseColor("#0F172A")
         }
         val monoPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonts.monoBold
-            textSize = 9.2f
-            color = Color.parseColor("#0B3C5D")
+            textSize = 9.0f
+            color = Color.parseColor("#0F172A")
         }
 
-        val rowHeight = 17.5f
-        val padX = 10f
-        val padY = 8f
-        val boxHeight = padY * 2 + rowHeight * 3
+        val rowHeight = 14.5f
+        val padX = 11f
+        val padY = 7f
+        val boxHeight = padY * 2 + rowHeight * 5
         val rect = RectF(left, topY, left + width, topY + boxHeight)
 
-        canvas.drawRoundRect(rect, 4f, 4f, bgPaint)
-        canvas.drawRoundRect(rect, 4f, 4f, boxPaint)
+        canvas.drawRoundRect(rect, 7f, 7f, bgPaint)
+        canvas.drawRoundRect(rect, 7f, 7f, boxPaint)
 
-        val colDividerX = left + width * 0.56f
+        val colDividerX = left + width * 0.62f
         val leftLabelX = left + padX
-        val leftValX = left + padX + 74f
+        val leftValX = left + padX + 76f
         val rightLabelX = colDividerX + padX
-        val rightValX = colDividerX + padX + 66f
+        val rightValX = colDividerX + padX + 44f
 
         val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#E2E8F0")
@@ -271,68 +294,91 @@ object LabReportPdfGenerator {
         }
         canvas.drawLine(colDividerX, topY + 6f, colDividerX, topY + boxHeight - 6f, dividerPaint)
 
-        val row1Y = topY + padY + 11f
+        val row1Y = topY + padY + 10.5f
         val row2Y = row1Y + rowHeight
         val row3Y = row2Y + rowHeight
+        val row4Y = row3Y + rowHeight
+        val row5Y = row4Y + rowHeight
 
-        // Row 1: Patient Name & Memo No
-        canvas.drawText("Patient Name", leftLabelX, row1Y, labelPaint)
+        // Left Row 1: ID No.
+        canvas.drawText("ID No.", leftLabelX, row1Y, labelPaint)
         canvas.drawText(":", leftValX - 6f, row1Y, labelPaint)
         canvas.drawText(
-            ellipsize(p.patientName.ifBlank { "-" }, valueBoldPaint, colDividerX - leftValX - 8f),
+            ellipsize(p.memoNo.ifBlank { "-" }, monoPaint, colDividerX - leftValX - 8f),
             leftValX,
-            row1Y,
-            valueBoldPaint
-        )
-
-        canvas.drawText("Memo No.", rightLabelX, row1Y, labelPaint)
-        canvas.drawText(":", rightValX - 6f, row1Y, labelPaint)
-        canvas.drawText(
-            ellipsize(p.memoNo.ifBlank { "-" }, monoPaint, left + width - rightValX - 8f),
-            rightValX,
             row1Y,
             monoPaint
         )
 
-        // Row 2: Age / Sex & Date
-        val ageSex = buildString {
-            append(p.age.ifBlank { "-" })
-            if (p.age.isNotBlank() && p.age.none { it.isLetter() }) append(" Yrs")
-            append(" / ")
-            append(p.sex.ifBlank { "-" })
-        }
-        canvas.drawText("Age / Sex", leftLabelX, row2Y, labelPaint)
+        // Left Row 2: Patient Name
+        canvas.drawText("Patient Name", leftLabelX, row2Y, labelPaint)
         canvas.drawText(":", leftValX - 6f, row2Y, labelPaint)
         canvas.drawText(
-            ellipsize(ageSex, valuePaint, colDividerX - leftValX - 8f),
+            ellipsize(p.patientName.ifBlank { "-" }, valueBoldPaint, colDividerX - leftValX - 8f),
             leftValX,
             row2Y,
-            valuePaint
+            valueBoldPaint
         )
 
-        canvas.drawText("Date", rightLabelX, row2Y, labelPaint)
-        canvas.drawText(":", rightValX - 6f, row2Y, labelPaint)
-        canvas.drawText(
-            ellipsize(p.reportDate.ifBlank { "-" }, valuePaint, left + width - rightValX - 8f),
-            rightValX,
-            row2Y,
-            valuePaint
-        )
-
-        // Row 3: Phone & Referred By
-        canvas.drawText("Phone", leftLabelX, row3Y, labelPaint)
+        // Left Row 3: Age
+        val ageDisplay = buildString {
+            append(p.age.ifBlank { "-" })
+            if (p.age.isNotBlank() && p.age.none { it.isLetter() }) append(" Yrs")
+        }
+        canvas.drawText("Age", leftLabelX, row3Y, labelPaint)
         canvas.drawText(":", leftValX - 6f, row3Y, labelPaint)
         canvas.drawText(
-            ellipsize(p.phone.ifBlank { "-" }, valuePaint, colDividerX - leftValX - 8f),
+            ellipsize(ageDisplay, valuePaint, colDividerX - leftValX - 8f),
             leftValX,
             row3Y,
             valuePaint
         )
 
-        canvas.drawText("Referred By", rightLabelX, row3Y, labelPaint)
+        // Left Row 4: Sex
+        canvas.drawText("Sex", leftLabelX, row4Y, labelPaint)
+        canvas.drawText(":", leftValX - 6f, row4Y, labelPaint)
+        canvas.drawText(
+            ellipsize(p.sex.ifBlank { "-" }, valuePaint, colDividerX - leftValX - 8f),
+            leftValX,
+            row4Y,
+            valuePaint
+        )
+
+        // Left Row 5: Referred By (directly under Sex on the left)
+        canvas.drawText("Referred By", leftLabelX, row5Y, labelPaint)
+        canvas.drawText(":", leftValX - 6f, row5Y, labelPaint)
+        canvas.drawText(
+            ellipsize(p.referredBy.ifBlank { "-" }, valuePaint, colDividerX - leftValX - 8f),
+            leftValX,
+            row5Y,
+            valuePaint
+        )
+
+        // Right Row 1: Date
+        canvas.drawText("Date", rightLabelX, row1Y, labelPaint)
+        canvas.drawText(":", rightValX - 6f, row1Y, labelPaint)
+        canvas.drawText(
+            ellipsize(p.reportDate.ifBlank { "-" }, valuePaint, left + width - rightValX - 8f),
+            rightValX,
+            row1Y,
+            valuePaint
+        )
+
+        // Right Row 2: Lab ID (directly under Date)
+        canvas.drawText("Lab ID", rightLabelX, row2Y, labelPaint)
+        canvas.drawText(":", rightValX - 6f, row2Y, labelPaint)
+        canvas.drawText(
+            ellipsize(p.labId.ifBlank { "-" }, monoPaint, left + width - rightValX - 8f),
+            rightValX,
+            row2Y,
+            monoPaint
+        )
+
+        // Right Row 3: Phone (optional)
+        canvas.drawText("Phone", rightLabelX, row3Y, labelPaint)
         canvas.drawText(":", rightValX - 6f, row3Y, labelPaint)
         canvas.drawText(
-            ellipsize(p.referredBy.ifBlank { "-" }, valuePaint, left + width - rightValX - 8f),
+            ellipsize(p.phone.ifBlank { "-" }, valuePaint, left + width - rightValX - 8f),
             rightValX,
             row3Y,
             valuePaint
@@ -385,38 +431,44 @@ object LabReportPdfGenerator {
         val centerX = left + width / 2f
         val h = report.header
 
-        if (h.department.isNotBlank()) {
+        val titleIncludesDept = h.testTitle.contains(h.department, ignoreCase = true) ||
+            (h.department.equals("BIOCHEMISTRY", ignoreCase = true) && h.testTitle.contains("BIOCHEM", ignoreCase = true)) ||
+            (h.department.contains("SEROLOGY", ignoreCase = true) && h.testTitle.contains("SEROLOG", ignoreCase = true))
+
+        if (h.department.isNotBlank() && !titleIncludesDept) {
             val deptPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = fonts.headingBold
-                textSize = 9.5f
+                textSize = 8.6f
                 letterSpacing = 0.14f
-                color = Color.parseColor("#0B3C5D")
+                color = Color.parseColor("#334155")
                 textAlign = Paint.Align.CENTER
             }
-            canvas.drawText(h.department.uppercase(), centerX, y + 10f, deptPaint)
-            y += 14f
+            canvas.drawText(h.department.uppercase(), centerX, y + 8f, deptPaint)
+            y += 12f
         }
 
-        if (h.testTitle.isNotBlank()) {
+        val displayTitle = h.testTitle.ifBlank { h.department }
+        if (displayTitle.isNotBlank()) {
             val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = fonts.headingBold
-                textSize = 12.5f
+                textSize = 11.5f
+                letterSpacing = 0.04f
                 color = Color.parseColor("#0F172A")
                 textAlign = Paint.Align.CENTER
             }
-            canvas.drawText(h.testTitle, centerX, y + 12f, titlePaint)
-            y += 16f
+            canvas.drawText(displayTitle.uppercase(), centerX, y + 10.5f, titlePaint)
+            y += 15f
         }
 
         if (h.showSubTitle && h.subTitle.isNotBlank()) {
             val subPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = fonts.body
-                textSize = 8.5f
-                color = Color.parseColor("#475569")
+                textSize = 8.3f
+                color = Color.parseColor("#334155")
                 textAlign = Paint.Align.CENTER
             }
             canvas.drawText(h.subTitle, centerX, y + 9f, subPaint)
-            y += 12f
+            y += 13f
         }
 
         return y
@@ -477,20 +529,21 @@ object LabReportPdfGenerator {
         topY: Float,
         width: Float
     ): Float {
-        val headerHeight = 20f
-        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#0B3C5D")
-            style = Paint.Style.FILL
+        val headerHeight = 19f
+        val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#0F172A")
+            strokeWidth = 0.9f
         }
         val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonts.headingBold
-            textSize = 8.6f
-            color = Color.WHITE
+            textSize = 8.8f
+            color = Color.parseColor("#0F172A")
         }
 
-        canvas.drawRect(left, topY, left + width, topY + headerHeight, bgPaint)
+        canvas.drawLine(left, topY, left + width, topY, rulePaint)
+        canvas.drawLine(left, topY + headerHeight, left + width, topY + headerHeight, rulePaint)
         val bounds = computeColumnBounds(columns, left, width)
-        val textY = topY + 13.5f
+        val textY = topY + 13f
 
         canvas.drawText(
             ellipsize(columns.testNameLabel, textPaint, bounds.nameWidth - 10f),
@@ -538,19 +591,32 @@ object LabReportPdfGenerator {
         columns: TableColumnConfig,
         width: Float
     ): Float {
-        if (row.isSectionHeader) return 20f
+        if (row.isSectionHeader) return 18f
         val bounds = computeColumnBounds(columns, 0f, width)
-        val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = fonts.body
-            textSize = 9.0f
+        val indentPt = row.indentLevel.coerceIn(0, 3) * 10f
+        val namePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = if (row.isBold) fonts.bodyBold else fonts.body
+            textSize = 8.8f
         }
-        val nameLayout = buildStaticLayout(row.name, bodyPaint, (bounds.nameWidth - 10f).toInt().coerceAtLeast(30))
+        val rangePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = fonts.body
+            textSize = 8.3f
+        }
+        val nameLayout = buildStaticLayout(
+            row.name,
+            namePaint,
+            (bounds.nameWidth - 10f - indentPt).toInt().coerceAtLeast(30)
+        )
         val rangeLayout = if (columns.showRange && row.referenceRange.isNotBlank()) {
-            buildStaticLayout(row.referenceRange, bodyPaint, (bounds.rangeWidth - 10f).toInt().coerceAtLeast(30))
+            buildStaticLayout(
+                row.referenceRange,
+                rangePaint,
+                (bounds.rangeWidth - 10f).toInt().coerceAtLeast(30)
+            )
         } else null
 
         val maxTextHeight = max(nameLayout.height, rangeLayout?.height ?: 0)
-        return max(17.5f, maxTextHeight + 7f)
+        return max(15.5f, maxTextHeight + 5.5f)
     }
 
     private fun drawTestRow(
@@ -567,69 +633,71 @@ object LabReportPdfGenerator {
         val rowHeight = measureRowHeight(fonts, row, columns, width)
 
         if (row.isSectionHeader) {
-            val secBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#EEF2F6")
-                style = Paint.Style.FILL
-            }
             val secTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = fonts.headingBold
                 textSize = 8.8f
-                color = Color.parseColor("#0B3C5D")
+                color = Color.parseColor("#0F172A")
             }
-            val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#CBD5E1")
+            val secDividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#E2E8F0")
                 strokeWidth = 0.6f
             }
-            canvas.drawRect(left, topY, left + width, topY + rowHeight, secBgPaint)
-            canvas.drawLine(left, topY + rowHeight, left + width, topY + rowHeight, linePaint)
             canvas.drawText(
                 ellipsize(row.name, secTextPaint, width - 12f),
                 left + 6f,
-                topY + 13.5f,
+                topY + 13f,
                 secTextPaint
             )
+            canvas.drawLine(left, topY + rowHeight, left + width, topY + rowHeight, secDividerPaint)
             return topY + rowHeight
         }
 
         val bounds = computeColumnBounds(columns, left, width)
+        val indentPt = row.indentLevel.coerceIn(0, 3) * 10f
         val status = evaluateResultStatus(row.result, row.referenceRange, report.patient.sex)
         val isAbnormal = highlightAbnormal && (status == ResultStatus.HIGH || status == ResultStatus.LOW)
+        val isClinicalBoldResults = report.header.department.contains("BIOCHEM", ignoreCase = true) ||
+            report.header.department.contains("SEROLOG", ignoreCase = true)
 
         val namePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = fonts.body
-            textSize = 9.0f
+            typeface = if (row.isBold) fonts.bodyBold else fonts.body
+            textSize = 8.8f
             color = Color.parseColor("#0F172A")
         }
         val resultPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = if (isAbnormal) fonts.bodyBold else fonts.bodyBold
-            textSize = 9.2f
+            typeface = if (row.isBold || isAbnormal || isClinicalBoldResults) fonts.bodyBold else fonts.body
+            textSize = 9.0f
             color = if (isAbnormal) Color.parseColor("#B91C1C") else Color.parseColor("#0F172A")
         }
         val unitPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = fonts.body
-            textSize = 8.6f
-            color = Color.parseColor("#334155")
+            typeface = if (row.isBold) fonts.bodyBold else fonts.body
+            textSize = 8.5f
+            color = Color.parseColor("#1E293B")
         }
         val rangePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = fonts.body
-            textSize = 8.4f
+            textSize = 8.3f
             color = Color.parseColor("#334155")
         }
 
         val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#E2E8F0")
-            strokeWidth = 0.55f
+            color = Color.parseColor("#F1F5F9")
+            strokeWidth = 0.5f
         }
 
-        // Draw Test Name (wrapped cleanly)
-        val nameLayout = buildStaticLayout(row.name, namePaint, (bounds.nameWidth - 10f).toInt().coerceAtLeast(30))
+        // Draw Test Name (indented if sub-item, bold if primary parameter)
+        val nameLayout = buildStaticLayout(
+            row.name,
+            namePaint,
+            (bounds.nameWidth - 10f - indentPt).toInt().coerceAtLeast(30)
+        )
         canvas.save()
-        canvas.translate(bounds.nameLeft + 6f, topY + 3.5f)
+        canvas.translate(bounds.nameLeft + 6f + indentPt, topY + 2.5f)
         nameLayout.draw(canvas)
         canvas.restore()
 
         // Draw Result
-        val baselineY = topY + 12.5f
+        val baselineY = topY + 11.5f
         if (row.result.isNotBlank()) {
             canvas.drawText(
                 ellipsize(row.result, resultPaint, bounds.resultWidth - 8f),
@@ -657,7 +725,7 @@ object LabReportPdfGenerator {
                 (bounds.rangeWidth - 10f).toInt().coerceAtLeast(30)
             )
             canvas.save()
-            canvas.translate(bounds.rangeLeft + 4f, topY + 3.5f)
+            canvas.translate(bounds.rangeLeft + 4f, topY + 2.5f)
             rangeLayout.draw(canvas)
             canvas.restore()
         }
@@ -674,7 +742,7 @@ object LabReportPdfGenerator {
             if (flagText.isNotBlank()) {
                 val flagPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                     typeface = fonts.monoBold
-                    textSize = 8.5f
+                    textSize = 8.4f
                     color = if (isAbnormal) Color.parseColor("#B91C1C") else Color.parseColor("#334155")
                 }
                 canvas.drawText(

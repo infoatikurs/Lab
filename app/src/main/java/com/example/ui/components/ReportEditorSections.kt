@@ -207,6 +207,17 @@ fun PatientInfoCard(
             }
 
             OutlinedTextField(
+                value = patient.labId,
+                onValueChange = { v -> onUpdatePatient { it.copy(labId = v) } },
+                label = { Text("Lab ID") },
+                placeholder = { Text("e.g. L-204") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("lab_id_input")
+            )
+
+            OutlinedTextField(
                 value = patient.referredBy,
                 onValueChange = { v -> onUpdatePatient { it.copy(referredBy = v) } },
                 label = { Text("Referred By") },
@@ -433,6 +444,37 @@ fun ReportHeaderAndColumnsCard(
                                 )
                             }
                         }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Top Banner Above Patient Info",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Switch(
+                            checked = header.showTopBanner,
+                            onCheckedChange = { checked ->
+                                onUpdateHeader { it.copy(showTopBanner = checked) }
+                            },
+                            modifier = Modifier.testTag("show_top_banner_switch")
+                        )
+                    }
+
+                    if (header.showTopBanner) {
+                        OutlinedTextField(
+                            value = header.topBannerTitle,
+                            onValueChange = { v -> onUpdateHeader { it.copy(topBannerTitle = v) } },
+                            label = { Text("Top Banner Title") },
+                            placeholder = { Text("BLOOD EXAMINATION REPORT") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("top_banner_input")
+                        )
                     }
 
                     Row(
